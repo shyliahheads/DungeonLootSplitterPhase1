@@ -1,161 +1,199 @@
 
-// Store all loot objects in one array while the page is open.
-let lootItems = [];
+// The shared loot array is the single source of truth for collected items.
+let loot = [];
 
-// Get the HTML elements used by the application.
-const lootNameInput = document.getElementById("lootName");
-const lootValueInput = document.getElementById("lootValue");
-const addLootButton = document.getElementById("addLoot");
-const lootList = document.getElementById("lootList");
-const totalValueDisplay = document.getElementById("totalValue");
-const messageDisplay = document.getElementById("message");
-
+// Get each existing HTML element by its ID.
 const partySizeInput = document.getElementById("partySize");
 const partyMessage = document.getElementById("partyMessage");
+
+const lootNameInput = document.getElementById("lootName");
+const lootValueInput = document.getElementById("lootValue");
+const lootQuantityInput = document.getElementById("lootQuantity");
+const addLootButton = document.getElementById("addLoot");
+const messageDisplay = document.getElementById("message");
+
+const noLootMessage = document.getElementById("noLootMessage");
+const lootTable = document.getElementById("lootTable");
+const lootRows = document.getElementById("lootRows");
+const totalValueDisplay = document.getElementById("totalValue");
+
 const splitLootButton = document.getElementById("splitLoot");
 const splitTotalDisplay = document.getElementById("splitTotal");
 const lootPerMemberDisplay = document.getElementById("lootPerMember");
 const splitMessage = document.getElementById("splitMessage");
 
+// Add a validated item to the shared array, then refresh the interface.
+function addLoot() {
+    const name = lootNameInput.value.trim();
+    const valueText = lootValueInput.value;
+    const quantityText = lootQuantityInput.value;
+    const value = Number(valueText);
+    const quantity = Number(quantityText);
 
-// Calculate the total from the array each time it is needed.
-function calculateTotal() {
-    let total = 0;
-
-    // Visit every object in the array and add its value.
-    for (let i = 0; i < lootItems.length; i++) {
-        total += lootItems[i].value;
+    // Validate all fields before changing the application's state.
+    if (name === "") {
+        messageDisplay.textContent = "Please enter a loot name.";
+        lootNameInput.focus();
+        return;
     }
 
-    return total;
+    if (valueText === "" || !Number.isFinite(value) || value < 0) {
+        messageDisplay.textContent = "Enter a valid loot value of zero or greater.";
+        lootValueInput.focus();
+        return;
+    }
+
+    if (quantityText === "" || !Number.isInteger(quantity) || quantity < 1) {
+        messageDisplay.textContent = "Enter a whole-number quantity of at least 1.";
+        lootQuantityInput.focus();
+        return;
+    }
+
+    // Store related item information together in one plain object literal.
+    const newLoot = {
+        name: name,
+        value: value,
+        quantity: quantity
+    };
+
+    loot.push(newLoot);
+
+    // Clear the form after a successful addition.
+    lootNameInput.value = "";
+    lootValueInput.value = "";
+    lootQuantityInput.value = "";
+    messageDisplay.textContent = "Loot added successfully.";
+
+    updateUI();
+    lootNameInput.focus();
 }
 
+// Remove the selected item from the array and rebuild the interface.
+function removeLoot(index) {
+    loot.splice(index, 1);
+    messageDisplay.textContent = "Loot item removed.";
+    updateUI();
+}
 
-// Render the loot list and update the running total.
-function renderLoot() {
+// Read the current state, calculate values, render rows, and control visibility.
+function updateUI() {
+    let total = 0;
 
-    // Clear the old list so it can be rebuilt from the array.
-    lootList.textContent = "";
+    // Calculate the total currency value using value multiplied by quantity.
+    for (let i = 0; i < loot.length; i++) {
+        total += loot[i].value * loot[i].quantity;
+    }
 
-    if (lootItems.length === 0) {
-        const emptyItem = document.createElement("li");
-        emptyItem.textContent = "No loot has been added yet.";
-        lootList.appendChild(emptyItem);
+    // Clear the previous rows so the table is rebuilt from the array.
+    lootRows.textContent = "";
 
+    // Decide whether the empty-state message or the table should appear.
+    if (loot.length === 0) {
+        noLootMessage.classList.remove("hidden");
+        lootTable.classList.add("hidden");
+        totalValueDisplay.classList.add("hidden");
+        splitTotalDisplay.classList.add("hidden");
+        lootPerMemberDisplay.classList.add("hidden");
+        splitLootButton.disabled = true;
+        splitMessage.textContent = "";
     } else {
+        noLootMessage.classList.add("hidden");
+        lootTable.classList.remove("hidden");
+        totalValueDisplay.classList.remove("hidden");
 
-        // Create one list item for each loot object.
-        for (let i = 0; i < lootItems.length; i++) {
-            const listItem = document.createElement("li");
+        // Render each current item and attach its own Remove button.
+        for (let i = 0; i < loot.length; i++) {
+            const row = document.createElement("tr");
 
-            listItem.textContent = lootItems[i].name +
-                " - Value: $" + lootItems[i].value.toFixed(2);
+            const nameCell = document.createElement("td");
+            nameCell.textContent = loot[i].name;
 
-            lootList.appendChild(listItem);
+            const valueCell = document.createElement("td");
+            valueCell.textContent = "$" + loot[i].value.toFixed(2);
+
+            const quantityCell = document.createElement("td");
+            quantityCell.textContent = loot[i].quantity;
+
+            const actionCell = document.createElement("td");
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.textContent = "Remove";
+            removeButton.setAttribute("aria-label", "Remove " + loot[i].name);
+
+            // Capture this row's index so the correct item is removed.
+            removeButton.addEventListener("click", function () {
+                removeLoot(i);
+            });
+
+            actionCell.appendChild(removeButton);
+            row.appendChild(nameCell);
+            row.appendChild(valueCell);
+            row.appendChild(quantityCell);
+            row.appendChild(actionCell);
+            lootRows.appendChild(row);
+        }
+
+        // The running total depends only on the loot array.
+        totalValueDisplay.textContent = "Total Loot: $" + total.toFixed(2);
+
+        // Validate party size before showing a per-member result.
+        const partySizeText = partySizeInput.value;
+        const partySize = Number(partySizeText);
+
+        const validPartySize =
+            partySizeText !== "" &&
+            Number.isInteger(partySize) &&
+            partySize >= 1;
+
+        if (validPartySize) {
+            const share = total / partySize;
+
+            splitTotalDisplay.textContent = "Total Loot: $" + total.toFixed(2);
+
+            lootPerMemberDisplay.textContent =
+                "Loot Per Party Member: $" + share.toFixed(2);
+
+            splitTotalDisplay.classList.remove("hidden");
+            lootPerMemberDisplay.classList.remove("hidden");
+
+            splitLootButton.disabled = false;
+            partyMessage.textContent = "";
+
+            splitMessage.textContent =
+                "The current total is divided evenly among " +
+                partySize + " party member(s).";
+
+        } else {
+            // Keep the Loot List total visible, but hide invalid split results.
+            splitTotalDisplay.classList.add("hidden");
+            lootPerMemberDisplay.classList.add("hidden");
+
+            splitLootButton.disabled = true;
+            splitMessage.textContent = "";
+
+            if (partySizeText === "") {
+                partyMessage.textContent = "";
+            } else {
+                partyMessage.textContent =
+                    "Enter a whole number of party members (1 or greater).";
+            }
         }
     }
 
-    totalValueDisplay.textContent =
-        "Total Loot: $" + calculateTotal().toFixed(2);
-}
-
-
-// Validate the user's entries and add one new object to the array.
-function addLoot() {
-
-    const lootName = lootNameInput.value.trim();
-    const lootValueText = lootValueInput.value;
-    const lootValue = Number(lootValueText);
-
-    if (lootName === "") {
-        messageDisplay.textContent = "Please enter a loot name.";
-        return;
-    }
-
-    if (lootValueText === "" || !Number.isFinite(lootValue)) {
-        messageDisplay.textContent = "Please enter a valid loot value.";
-        return;
-    }
-
-    if (lootValue < 0) {
-        messageDisplay.textContent = "Loot value cannot be negative.";
-        return;
-    }
-
-    // Keep each item's name and value together in one object.
-    const newLoot = {
-        name: lootName,
-        value: lootValue
-    };
-
-    lootItems.push(newLoot);
-
-    messageDisplay.textContent = "Loot added successfully!";
-
-    renderLoot();
-
-    // Clear the inputs after the item has been added.
-    lootNameInput.value = "";
-    lootValueInput.value = "";
-
-    // A new item changes the total, so clear any old split result.
-    splitTotalDisplay.textContent = "Total Loot: $0.00";
-
-    lootPerMemberDisplay.textContent =
-        "Loot Per Party Member: $0.00";
-
-    splitMessage.textContent =
-        "Select Split Loot to calculate the updated share.";
-}
-
-
-// Check party size and divide the array's total among the party.
-function splitLoot() {
-
-    const partySizeText = partySizeInput.value;
-    const partySize = Number(partySizeText);
-
-    if (partySizeText === "" ||
-        !Number.isInteger(partySize) ||
-        partySize < 1) {
-
-        partyMessage.textContent =
-            "Enter a whole number of party members (1 or greater).";
-
-        splitMessage.textContent =
-            "A valid party size is required before splitting.";
-
-        return;
-    }
-
-    if (lootItems.length === 0) {
+    // With no loot, the split action must remain unavailable.
+    if (loot.length === 0) {
         partyMessage.textContent = "";
-
-        splitMessage.textContent =
-            "Add at least one loot item before splitting.";
-
-        return;
     }
-
-    partyMessage.textContent = "";
-
-    // Calculate from the array rather than storing another total.
-    const total = calculateTotal();
-    const share = total / partySize;
-
-    splitTotalDisplay.textContent =
-        "Total Loot: $" + total.toFixed(2);
-
-    lootPerMemberDisplay.textContent =
-        "Loot Per Party Member: $" + share.toFixed(2);
-
-    splitMessage.textContent =
-        "Loot successfully divided among " +
-        partySize + " party member(s).";
 }
 
-
-// Event listeners connect the buttons to the required functions.
+// Register all application events in this external JavaScript file.
 addLootButton.addEventListener("click", addLoot);
 
-splitLootButton.addEventListener("click", splitLoot);
+// Party-size changes immediately recalculate and refresh the interface.
+partySizeInput.addEventListener("input", updateUI);
+
+// The Split Loot button now calls updateUI(), not a separate split function.
+splitLootButton.addEventListener("click", updateUI);
+
+// Render the initial empty state when the page first loads.
+updateUI();
