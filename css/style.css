@@ -4,7 +4,7 @@
     box-sizing: border-box;
 }
 
-/* Mobile-first page styling. */
+/* Preserve the warm color palette from the Phase 1 project. */
 body {
     font-family: Arial, sans-serif;
     background-color: #f4f1eb;
@@ -14,7 +14,7 @@ body {
     line-height: 1.5;
 }
 
-/* Page title stays above the grid. */
+/* The page title remains above the application grid. */
 header {
     background-color: #342b24;
     color: white;
@@ -30,7 +30,7 @@ header p {
     margin: 0;
 }
 
-/* Mobile layout: stack sections vertically. */
+/* Mobile-first: stack panels in the required order. */
 main {
     display: flex;
     flex-direction: column;
@@ -40,7 +40,7 @@ main {
     padding: 0 16px;
 }
 
-/* Shared panel styling. */
+/* Shared panel appearance. */
 .panel {
     background-color: white;
     padding: 20px;
@@ -53,13 +53,15 @@ h2 {
     margin-top: 0;
 }
 
+/* Keep every Add Loot field in its own vertical group. */
 .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
     margin-bottom: 15px;
 }
 
 label {
-    display: block;
-    margin-bottom: 7px;
     font-weight: bold;
 }
 
@@ -88,7 +90,7 @@ button {
     cursor: pointer;
 }
 
-button:hover {
+button:hover:not(:disabled) {
     background-color: #563a25;
 }
 
@@ -97,14 +99,16 @@ button:focus-visible {
     outline-offset: 3px;
 }
 
-#lootList {
-    padding-left: 25px;
+button:disabled {
+    background-color: #9a9188;
+    color: #fff;
+    cursor: not-allowed;
+    opacity: 0.8;
 }
 
-#lootList li {
-    padding: 8px 0;
-    border-bottom: 1px solid #eee;
-    overflow-wrap: anywhere;
+/* State-based visibility is controlled by this class in JavaScript. */
+.hidden {
+    display: none;
 }
 
 .message {
@@ -114,6 +118,44 @@ button:focus-visible {
     color: #563a25;
 }
 
+/* Keep the loot columns aligned at all screen sizes. */
+.loot-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+#lootTable {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+#lootTable th,
+#lootTable td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #e5ded5;
+    vertical-align: middle;
+}
+
+#lootTable th {
+    color: #493b2d;
+    border-bottom: 2px solid #8b735d;
+}
+
+#lootTable td:first-child {
+    overflow-wrap: anywhere;
+}
+
+#lootTable td button {
+    min-height: 38px;
+    padding: 8px 12px;
+    background-color: #8a3d32;
+}
+
+#lootTable td button:hover {
+    background-color: #672b23;
+}
+
 .total-value,
 .result-line {
     font-size: 20px;
@@ -121,6 +163,10 @@ button:focus-visible {
     color: #795333;
     border-top: 1px solid #e5ded5;
     padding-top: 12px;
+}
+
+.split-panel button {
+    margin: 8px 0;
 }
 
 .reflection p {
@@ -156,7 +202,7 @@ footer {
     color: #555;
 }
 
-/* Tablet and desktop layout: two columns. */
+/* At 768px and wider, use the required two-column arrangement. */
 @media (min-width: 768px) {
     main {
         display: grid;
@@ -166,6 +212,20 @@ footer {
     }
 
     .reflection {
-        grid-column: span 2;
+        grid-column: 1 / -1;
+    }
+}
+
+/* Keep the table readable on narrow screens. */
+@media (max-width: 420px) {
+    #lootTable th,
+    #lootTable td {
+        padding: 8px 5px;
+        font-size: 0.9rem;
+    }
+
+    #lootTable td button {
+        padding: 7px 9px;
+        font-size: 0.9rem;
     }
 }
