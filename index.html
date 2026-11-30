@@ -7,128 +7,119 @@
     <meta name="description" content="A browser-based dungeon loot splitter that tracks treasure and divides its value among party members.">
     <meta name="author" content="Shyliah Heads">
     <title>Dungeon Loot Splitter</title>
-
     <link rel="stylesheet" href="css/style.css">
     <script src="js/script.js" defer></script>
 </head>
 <body>
-
     <header>
         <h1>Dungeon Loot Splitter</h1>
         <p>Keep track of the treasures collected on your adventure and split the rewards.</p>
     </header>
 
     <main>
-
-        <!-- Party Setup -->
         <section class="panel" aria-labelledby="party-heading">
             <h2 id="party-heading">Party Setup</h2>
-
             <div class="form-group">
                 <label for="partySize">Number of Party Members:</label>
-                <input type="number" id="partySize" min="1" step="1"
-                    placeholder="Example: 4">
+                <input type="number" id="partySize" min="1" step="1" required placeholder="Example: 4">
             </div>
-
             <p id="partyMessage" class="message" role="status" aria-live="polite"></p>
         </section>
 
-        <!-- Add Loot -->
         <section class="panel" aria-labelledby="add-heading">
             <h2 id="add-heading">Add Loot</h2>
 
             <div class="form-group">
                 <label for="lootName">Loot Name:</label>
-                <input type="text" id="lootName"
-                    placeholder="Example: Golden Crown">
+                <input type="text" id="lootName" required placeholder="Example: Golden Crown">
             </div>
 
             <div class="form-group">
                 <label for="lootValue">Loot Value:</label>
-                <input type="number" id="lootValue" min="0" step="0.01"
-                    placeholder="Example: 125.50">
+                <input type="number" id="lootValue" min="0" step="0.01" required placeholder="Example: 125.50">
+            </div>
+
+            <div class="form-group">
+                <label for="lootQuantity">Quantity:</label>
+                <input type="number" id="lootQuantity" min="1" step="1" required placeholder="Example: 2">
             </div>
 
             <button type="button" id="addLoot">Add Loot</button>
-
             <p id="message" class="message" role="status" aria-live="polite"></p>
         </section>
 
-        <!-- Loot List -->
         <section class="panel" aria-labelledby="list-heading">
             <h2 id="list-heading">Loot List</h2>
 
-            <ul id="lootList">
-                <li>No loot has been added yet.</li>
-            </ul>
+            <p id="noLootMessage">No loot added.</p>
 
-            <p id="totalValue" class="total-value">
-                Total Loot: $0.00
-            </p>
+            <div class="loot-table-wrapper">
+                <table id="lootTable" class="hidden">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Value</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lootRows"></tbody>
+                </table>
+            </div>
+
+            <p id="totalValue" class="total-value hidden">Total Loot: $0.00</p>
         </section>
 
-        <!-- Split Loot -->
-        <section class="panel" aria-labelledby="split-heading">
+        <section class="panel split-panel" aria-labelledby="split-heading">
             <h2 id="split-heading">Split Loot</h2>
 
             <p>Divide the collected treasure evenly among your party.</p>
 
-            <button type="button" id="splitLoot">Split Loot</button>
+            <button type="button" id="splitLoot" disabled>Split Loot</button>
 
-            <p id="splitTotal" class="result-line">
-                Total Loot: $0.00
-            </p>
+            <p id="splitTotal" class="result-line hidden">Total Loot: $0.00</p>
 
-            <p id="lootPerMember" class="result-line">
-                Loot Per Party Member: $0.00
-            </p>
+            <p id="lootPerMember" class="result-line hidden">Loot Per Party Member: $0.00</p>
 
             <p id="splitMessage" class="message" role="status" aria-live="polite"></p>
         </section>
 
-        <!-- Logic Explanation -->
         <section class="panel reflection" aria-labelledby="logic-heading">
             <h2 id="logic-heading">Logic Explanation</h2>
 
             <p>
-                The application stores the loot in an array named
-                <code>lootItems</code>. Each time a valid item is added,
-                JavaScript creates an object with a <code>name</code>
-                property and a <code>value</code> property, then adds
-                that object to the array with <code>push()</code>.
+                The shared <code>loot</code> array is the single source of truth for all loot items.
+                Each valid item is stored as a plain object with a name, value, and quantity.
+                Quantity records how many of that item were collected, so each item's contribution
+                to the total is its value multiplied by its quantity.
             </p>
 
             <p>
-                A traditional indexed <code>for</code> loop goes through
-                the array to calculate the total value. A second loop
-                displays every loot object in the Loot List. The
-                <code>if</code> statements check that the loot name and
-                value are valid before an item is added. Before splitting,
-                another set of conditions checks that the party size is
-                a whole number of at least 1 and that the array contains loot.
+                The <code>updateUI()</code> function uses a traditional indexed loop to calculate
+                the total from the array. It also rebuilds the Loot List, calculates the share for
+                each party member when the party size is valid, and controls which totals and
+                results are visible. The screen is always rendered from the current application state.
             </p>
 
             <p>
-                Event listeners wait for the Add Loot and Split Loot buttons.
-                When a button is clicked, its function runs and updates the
-                page. The array stays in memory while the page is open, so
-                the user does not need to reload or save the list.
+                Before an item is added, <code>addLoot()</code> checks that the name is not empty,
+                the value is finite and nonnegative, and the quantity is a whole number of at least
+                one. <code>removeLoot()</code> uses <code>splice()</code> to remove the selected item.
+                After an addition, removal, party-size change, or Split Loot click, the application
+                calls <code>updateUI()</code>. The Split Loot button does not maintain a separate
+                calculation; it asks the central update function to refresh the current results.
             </p>
 
             <figure class="flow-figure">
                 <img src="images/logic-flow.png"
-                    alt="Logic flow sketch showing loot validation, adding loot to the array, calculating the total, checking party size, and splitting loot.">
-                <figcaption>
-                    Logic flow sketch for the Dungeon Loot Splitter.
-                </figcaption>
+                     alt="Logic flow diagram showing user actions, validation, changes to the shared loot array or party size, updateUI calculations and rendering, and the updated interface.">
+                <figcaption>Phase 2 logic-flow sketch: user action, state, updateUI(), and interface update.</figcaption>
             </figure>
         </section>
-
     </main>
 
     <footer>
-        <p>DEV 109 - Dungeon Loot Splitter: Phase 1</p>
+        <p>DEV 109 - Dungeon Loot Splitter: Phase 2</p>
     </footer>
-
 </body>
 </html>
